@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Five9 UI Clone</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #e9edf2;
+      --panel: #ffffff;
+      --primary: #2b6ef2;
+      --text: #1a1a1a;
+      --muted: #555;
+      --border: #ccc;
+      --radius: 6px;
+      --space: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #7a9cf8;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .top-left { display: flex; align-items: center; gap: 12px; color: #2e7d32; }
+    .status-indicator { background: #e6f4ea; padding: 4px 8px; border-radius: 4px; font-weight: 600; }
+    .timer { font-weight: 600; color: var(--muted); }
+    .top-center { flex: 1; text-align: center; }
+    .logo { height: 24px; vertical-align: middle; }
+    .top-right { display: flex; align-items: center; gap: 12px; }
+    .icon { font-size: 1.2rem; position: relative; }
+    .badge-count { position: absolute; top: -6px; right: -10px; background: var(--primary); color: #fff; font-size: 0.7rem; padding: 2px 5px; border-radius: 10px; }
+    .dropdown { padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; background: #f9f9f9; font-weight: 600; }
+
+    /* Layout */
+    .layout { display: flex; height: calc(100vh - 56px); }
+
+    /* Sidebar */
+    .sidebar {
+      width: 180px;
+      background: #5a93f5;
+      padding: var(--space);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: var(--radius);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .nav-item:hover { background: var(--primary); color: #fff; }
+    .nav-item.active-call { background: var(--primary); color: #fff; }
+    .icon { font-size: 1.2rem; }
+    .label { flex: 1; }
+    .badge {
+      position: absolute;
+      right: 10px;
+      top: 8px;
+      background: red;
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    .badge-blue .badge { background: var(--primary); }
+    .badge-red .badge { background: #d32f2f; }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      padding: var(--space);
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: var(--space);
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--panel);
+      padding: var(--space);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+      margin-bottom: var(--space);
+    }
+    .panel h2 { margin-bottom: var(--space); font-size: 1.1rem; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space); }
+    .info-item label { font-weight: 600; display: block; margin-bottom: 4px; }
+    .info-item span { color: var(--muted); }
+
+    /* Chat Box */
+    .chat-box { display: flex; flex-direction: column; height: 100%; }
+    .chat-history { flex: 1; overflow-y: auto; padding-right: 4px; margin-bottom: var(--space); }
+    .message { margin-bottom: var(--space); }
+    .meta { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    .bubble { background: #f1f1f1; padding: 10px 14px; border-radius: var(--radius); max-width: 80%; }
+    .message.customer .bubble { background: #e0f7fa; }
+    .message.agent .bubble { background: #dbeafe; }
+    .chat-input { display: flex; gap: 8px; border-top: 1px solid var(--border); padding-top: var(--space); }
+    .chat-input input { flex: 1; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 1rem; }
+    .chat-input button { padding: 8px 16px; background: var(--primary); color: #fff; border: none; border-radius: var(--radius); font-weight: 600; cursor: not-allowed; }
+
+    @media (max-width: 768px) {
+      .main { grid-template-columns: 1fr; }
+      .layout { flex-direction: column; }
+      .sidebar {
+        flex-direction: row;
+        overflow-x: auto;
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <div class="topbar">
+    <div class="top-left">
+    <button id="statusBtn" class="status-indicator" data-active="false" aria-pressed="false" type="button">
+        🟢 Ready (Call, VM, Text)
+    </button>
+    <span id="statusTimer" class="timer">0:00</span>
+
+    <script>
+        (function () {
+            const btn = document.getElementById('statusBtn');
+            const timerEl = document.getElementById('statusTimer');
+            let interval = null;
+            let secs = 0;
+
+            function format(s) {
+                const m = Math.floor(s / 60);
+                const ss = s % 60;
+                return m + ':' + String(ss).padStart(2, '0');
+            }
+
+            function setReadyState() {
+                btn.setAttribute('data-active', 'false');
+                btn.setAttribute('aria-pressed', 'false');
+                btn.textContent = '🟢 Ready (Call, VM, Text)';
+                btn.classList.remove('active-call');
+                clearInterval(interval);
+                interval = null;
+                secs = 0;
+                timerEl.textContent = format(secs);
+            }
+
+            function setOnCallState() {
+                btn.setAttribute('data-active', 'true');
+                btn.setAttribute('aria-pressed', 'true');
+                btn.textContent = '🔴 On Call';
+                btn.classList.add('active-call');
+                secs = 0;
+                timerEl.textContent = format(secs);
+                interval = setInterval(() => {
+                    secs++;
+                    timerEl.textContent = format(secs);
+                }, 1000);
+            }
+
+            btn.addEventListener('click', () => {
+                const active = btn.getAttribute('data-active') === 'true';
+                if (active) setReadyState();
+                else setOnCallState();
+            });
+
+            // keyboard support: toggle on Enter/Space
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    btn.click();
+                }
+            });
+        })();
+    </script>
+    </div>
+    <div class="top-center">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Five9_logo.svg/2560px-Five9_logo.svg.png" alt="Five9 Logo" class="logo" />
+    </div>
+    <div class="top-right">
+      <span class="icon">📘</span>
+      <span class="icon badge">💬<span class="badge-count">2</span></span>
+      <span class="icon badge">📅<span class="badge-count">1</span></span>
+      <select class="dropdown"><option>Actions</option></select>
+      <select class="dropdown"><option>Help</option></select>
+      <select class="dropdown"><option>Gabriel</option></select>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="nav-item"><span class="icon">🏠</span><span class="label">Home</span></div>
+      <div class="nav-item active-call"><span class="icon">📞</span><span class="label">Call</span></div>
+      <div class="nav-item"><span class="icon">📬</span><span class="label">Voicemail</span></div>
+      <div class="nav-item badge-red"><span class="icon">💬</span><span class="label">Chat</span><span class="badge">2</span></div>
+      <div class="nav-item badge-blue"><span class="icon">✉️</span><span class="label">Email</span><span class="badge">13</span></div>
+      <div class="nav-item"><span class="icon">🌐</span><span class="label">Social</span></div>
+      <div class="nav-item"><span class="icon">👥</span><span class="label">Contacts</span></div>
+      <div class="nav-item badge-red">
+        <span class="icon">📊</span><span class="label">My Activity</span>
+        <span class="badge">2</span>
+      </div>
+      <div class="nav-item">
+        <span class="icon">🧑‍💼</span><span class="label">Supervisor</span>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main">
+      <!-- Personal + Hotel Info -->
+      <section class="panel">
+        <h2>Personal Info</h2>
+        <div class="info-grid">
+          <div class="info-item"><label>Reservation Date</label><span>Apr 11, 2014</span></div>
+          <div class="info-item"><label>City</label><span>New York, NY</span></div>
+          <div class="info-item"><label>Call Reason</label><span>Hotel reservation to be rebooked</span></div>
+          <div class="info-item"><label>Last Name</label><span>Stockton</span></div>
+          <div class="info-item"><label>Street Address</label><span>98 Waverly Street</span></div>
+          <div class="info-item"><label>State</label><span>CA</span></div>
+          <div class="info-item"><label>Primary Phone</label><span>6156424595</span></div>
+        </div>
+
+        <h2 style="margin-top: var(--space);">Hotel Info</h2>
+        <div class="info-grid">
+          <div class="info-item"><label>Hotel</label><span>Marriott Hotel</span></div>
+          <div class="info-item"><label>Total Price</label><span>$399.25</span></div>
+          <div class="info-item"><label>First Name</label><span>Jennifer</span></div>
+          <div class="info-item"><label>Company</label><span>Bank of America</span></div>
+          <div class="info-item"><label>City</label><span>Sunnyvale</span></div>
+          <div class="info-item"><label>ZIP Code</label><span>95214</span></div>
+          <div class="info-item"><label>Alternate 1</label><span>—</span></div>
+        </div>
+      </section>
+
+    <!-- Chat Box -->
+    <section class="panel chat-box">
+      <h2>Live Chat</h2>
+      <div class="chat-history">
+        <div class="message customer">
+        <div class="meta">Chris Turner • 10:02 AM</div>
+        <div class="bubble">Hi, I need to rebook my hotel reservation to a different date.</div>
+        </div>
+        <div class="message agent">
+        <div class="meta">Agent Malcolm • 10:03 AM</div>
+        <div class="bubble">Sure, I can help with that. What date would you like to change it to?</div>
+        </div>
+        <div class="message customer"></div>
+        <div class="meta">Chris Turner • 10:04 AM</div>
+        <div class="bubble">April 18th, if possible.</div>
+        </div>
+        <div class="message agent"></div>
+        <div class="meta">Agent Malcolm • 10:05 AM</div>
+        <div class="bubble">Got it. Let me check availability for that date.</div>
+        </div>
+      </div>
+      <div class="chat-input">
+        <input type="text" placeholder="Type a message..." disabled />
+        <button disabled>Send</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+</body>
+</html>
